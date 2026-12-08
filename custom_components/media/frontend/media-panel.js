@@ -21,7 +21,6 @@ const MDI = {
   "chevron-left": "M15.41 16.58L10.83 12L15.41 7.41L14 6L8 12L14 18L15.41 16.58Z",
   "chevron-right": "M8.59 16.58L13.17 12L8.59 7.41L10 6L16 12L10 18L8.59 16.58Z",
   "arrow-left": "M20 11V13H8L13.5 18.5L12.08 19.92L4.16 12L12.08 4.08L13.5 5.5L8 11H20Z",
-  "power": "M16.56 5.44L15.11 6.89C16.84 7.94 18 9.83 18 12A6 6 0 0 1 12 18A6 6 0 0 1 6 12C6 9.83 7.16 7.94 8.88 6.88L7.44 5.44C5.36 6.88 4 9.28 4 12A8 8 0 0 0 12 20A8 8 0 0 0 20 12C20 9.28 18.64 6.88 16.56 5.44M13 3H11V13H13",
   "remote": "M9 2H15A2 2 0 0 1 17 4V20A2 2 0 0 1 15 22H9A2 2 0 0 1 7 20V4A2 2 0 0 1 9 2M12 5A2 2 0 0 0 10 7A2 2 0 0 0 12 9A2 2 0 0 0 14 7A2 2 0 0 0 12 5M10 12V14H11V12M13 12V14H14V12M10 16V18H11V16M13 16V18H14V16Z",
   "bed-outline": "M7 14C8.66 14 10 12.66 10 11C10 9.34 8.66 8 7 8C5.34 8 4 9.34 4 11C4 12.66 5.34 14 7 14M7 10C7.55 10 8 10.45 8 11C8 11.55 7.55 12 7 12C6.45 12 6 11.550 6 11C6 10.45 6.45 10 7 10M19 7H11V15H3V5H1V20H3V17H21V20H23V11C23 8.79 21.21 7 19 7M21 15H13V9H19C20.1 9 21 9.9 21 11Z",
   "countertop-outline": "M22 10H18V7C18 5.34 16.66 4 15 4S12 5.34 12 7H14C14 6.45 14.45 6 15 6S16 6.45 16 7V10H8C9.1 10 10 9.1 10 8V4H4V8C4 9.1 4.9 10 6 10H2V12H4V20H20V12H22V10M6 6H8V8H6V6M6 18V12H11V18H6M18 18H13V12H18V18Z",
@@ -30,7 +29,6 @@ const MDI = {
   "close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
   "history": "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",
   "pause": "M14,19H18V5H14M6,19H10V5H6V19Z",
-  "play-pause": "M3,5V19L11,12M13,19H16V5H13M18,5V19H21V5",
   "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
   "minus": "M19,13H5V11H19V13Z",
   "format-list-bulleted": "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z",
@@ -155,30 +153,28 @@ const GEEN_GESCHIEDENIS = new Set(["lghorizon"]);
 
 const AFSTAND_TOETSEN = {
   // Android TV Remote (Google TV Streamer).
+  // Geen aan/uit (staat al op de kaart) en geen afspelen/pauze (dat doet OK).
   androidtv_remote: {
     ...PIJLEN("DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER"),
-    aan: ["POWER", "mdi:power", "Aan/uit"],
     terug: ["BACK", "mdi:arrow-left", "Terug"],
     home: ["HOME", "mdi:home-outline", "Home"],
     zachter: ["VOLUME_DOWN", "mdi:volume-minus", "Zachter"],
     dempen: ["MUTE", "mdi:volume-off", "Dempen"],
     harder: ["VOLUME_UP", "mdi:volume-plus", "Harder"],
-    afspelen: ["MEDIA_PLAY_PAUSE", "mdi:play", "Afspelen/pauze"],
-    boven: ["aan", "terug", "home"],
-    onder: ["zachter", "dempen", "harder", "afspelen"],
+    boven: ["terug", "home"],
+    onder: ["zachter", "dempen", "harder"],
   },
-  // LG Horizon (Ziggo Mediabox); het volume loopt via de soundbar.
+  // LG Horizon (Ziggo Mediabox); het volume loopt via de soundbar. Ook hier
+  // geen aan/uit en afspelen/pauze.
   lghorizon: {
     ...PIJLEN("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"),
-    aan: ["Power", "mdi:power", "Aan/uit"],
     terug: ["Escape", "mdi:arrow-left", "Terug"],
     home: ["MediaTopMenu", "mdi:home-outline", "Menu"],
     gids: ["Guide", "mdi:format-list-bulleted", "Tv-gids"],
     zenderNeer: ["ChannelDown", "mdi:minus", "Vorige zender"],
     zenderOp: ["ChannelUp", "mdi:plus", "Volgende zender"],
-    afspelen: ["MediaPlayPause", "mdi:play-pause", "Afspelen/pauze"],
-    boven: ["aan", "terug", "home", "gids"],
-    onder: ["zenderNeer", "afspelen", "zenderOp"],
+    boven: ["terug", "home", "gids"],
+    onder: ["zenderNeer", "zenderOp"],
   },
 };
 
@@ -576,7 +572,18 @@ class MediaPanel extends HTMLElement {
     if (!hoofd.length) {
       return `<section class="kaart">Er staan nog geen spelers in deze kamer. ${this._optiesKnop()}</section>`;
     }
+    // Ruimte voor een knop die maar een deel van de spelers heeft, zodat
+    // geschiedenis, afstandsbediening en schakelaar op alle kaarten van de
+    // kamer onder elkaar staan.
+    this._plekken = {
+      geschiedenis: hoofd.some((id) => this._heeftGeschiedenis(id)),
+      afstand: hoofd.some((id) => this._afstandVoor(id)),
+    };
     return `<section class="spelers">${hoofd.map((id) => this._speler(id)).join("")}</section>`;
+  }
+
+  _heeftGeschiedenis(id) {
+    return !GEEN_GESCHIEDENIS.has(this._hass.entities?.[id]?.platform);
   }
 
   // Chromecast bij een speler: dezelfde naam (de soundbar meldt zich twee
@@ -706,7 +713,14 @@ class MediaPanel extends HTMLElement {
     const afstandOpen = this._uitgeklapt.has(id);
     const aanUit = (aan ? kanUit : kanAan) && !weg
       ? `<button class="schakelaar ${aan ? "aan" : ""}" role="switch" aria-checked="${aan}" aria-label="${esc(naam)} ${aan ? "uit" : "aan"}zetten" data-actie="media-aanuit" data-waarde="${esc(id)}" ${bezig}><span></span></button>`
-      : "";
+      : '<span class="plek schakel" aria-hidden="true"></span>';
+    const plek = '<span class="plek klein" aria-hidden="true"></span>';
+    const geschiedenis = this._heeftGeschiedenis(id)
+      ? `<button class="rond klein" data-actie="media-geschiedenis" data-waarde="${esc(id)}" aria-label="Geschiedenis ${esc(naam)}" title="Geschiedenis">${icoon("mdi:history")}</button>`
+      : this._plekken?.geschiedenis ? plek : "";
+    const afstandKnop = afstand
+      ? `<button class="rond klein ${afstandOpen ? "actief" : ""}" data-actie="afstand-open" data-waarde="${esc(id)}" aria-label="Afstandsbediening ${esc(naam)}" aria-expanded="${afstandOpen}" title="Afstandsbediening">${icoon("mdi:remote")}</button>`
+      : this._plekken?.afstand ? plek : "";
     return `<div class="speler ${aan ? "aan" : ""} ${weg ? "weg" : ""}">
       <div class="lamp-kop">
         ${plaatje}
@@ -715,8 +729,8 @@ class MediaPanel extends HTMLElement {
           <span class="sub">${esc(status)}</span>
           ${(aan || viaCast) && titel ? `<span class="media-titel">${esc(titel)}</span>` : ""}
         </span>
-        ${afstand ? `<button class="rond klein ${afstandOpen ? "actief" : ""}" data-actie="afstand-open" data-waarde="${esc(id)}" aria-label="Afstandsbediening ${esc(naam)}" aria-expanded="${afstandOpen}" title="Afstandsbediening">${icoon("mdi:remote")}</button>` : ""}
-        ${GEEN_GESCHIEDENIS.has(this._hass.entities?.[id]?.platform) ? "" : `<button class="rond klein" data-actie="media-geschiedenis" data-waarde="${esc(id)}" aria-label="Geschiedenis ${esc(naam)}" title="Geschiedenis">${icoon("mdi:history")}</button>`}
+        ${geschiedenis}
+        ${afstandKnop}
         ${aanUit}
       </div>
       ${afstand && afstandOpen
@@ -748,15 +762,15 @@ class MediaPanel extends HTMLElement {
 
   _afstandsbediening(remote, naam) {
     const toetsen = AFSTAND_TOETSEN[this._hass.entities[remote]?.platform];
-    const k = (rol, klasse = "") => {
+    const k = (rol) => {
       const [commando, icon, label] = toetsen[rol];
-      return `<button class="rond ${klasse}" data-actie="afstand-knop" data-waarde="${esc(remote)}" data-commando="${commando}" aria-label="${label}" title="${label}">${icoon(icon)}</button>`;
+      return `<button class="rond" data-actie="afstand-knop" data-waarde="${esc(remote)}" data-commando="${commando}" aria-label="${label}" title="${label}">${icoon(icon)}</button>`;
     };
     const d = (rol, klasse) => {
       const [commando, icon, label] = toetsen[rol];
       return `<button class="${klasse}" data-actie="afstand-knop" data-waarde="${esc(remote)}" data-commando="${commando}" aria-label="${label}">${rol === "ok" ? "OK" : icoon(icon)}</button>`;
     };
-    const rij = (rollen) => `<div class="afstand-rij">${rollen.map((rol) => k(rol, rol === "aan" ? "aanuit" : "")).join("")}</div>`;
+    const rij = (rollen) => `<div class="afstand-rij">${rollen.map((rol) => k(rol)).join("")}</div>`;
     return `<div class="afstand" role="group" aria-label="Afstandsbediening ${esc(naam)}">
       ${rij(toetsen.boven)}
       <div class="dpad">
@@ -1079,6 +1093,9 @@ const CSS = `
   .schakelaar:disabled { opacity: .5; cursor: default; }
   .spelers { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
   .rond.klein { width: 36px; height: 36px; flex: none; color: var(--secondary-text-color); }
+  .plek { flex: none; height: 1px; }
+  .plek.klein { width: 36px; }
+  .plek.schakel { width: 52px; }
   .rond.klein .mdi { width: 20px; height: 20px; }
   .dialoog-laag { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .5); display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
   .dialoog-laag[hidden] { display: none; }
@@ -1107,7 +1124,6 @@ const CSS = `
   .afstand { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--me-rand); }
   .afstand-rij { display: flex; justify-content: center; gap: 16px; }
   .afstand .rond:active, .dpad button:active { background: color-mix(in srgb, var(--primary-color) 18%, transparent); }
-  .afstand .aanuit { color: var(--error-color, #db4437); }
   .dpad {
     position: relative; width: 176px; height: 176px; border-radius: 50%;
     background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
