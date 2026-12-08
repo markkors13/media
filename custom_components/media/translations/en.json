@@ -1,0 +1,39 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Media is already configured."
+    },
+    "error": {
+      "entiteit_onbekend": "This entity does not exist in Home Assistant."
+    },
+    "step": {
+      "user": {
+        "title": "Set up Media",
+        "description": "Choose the media players per room. A room may be empty. A remote of the same device (Google TV Streamer, Ziggo Mediabox) appears automatically.",
+        "data": {
+          "woonkamer": "Living room tab: media players (in this order)",
+          "keuken": "Kitchen tab: media players (in this order)",
+          "slaapkamer": "Bedroom tab: media players (in this order)",
+          "cast": "Chromecast players belonging to a player above (matched by name): playback info and controls"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "entiteit_onbekend": "This entity does not exist in Home Assistant."
+    },
+    "step": {
+      "init": {
+        "title": "Media options",
+        "description": "Choose the media players per room. A room may be empty. A remote of the same device (Google TV Streamer, Ziggo Mediabox) appears automatically.",
+        "data": {
+          "woonkamer": "Living room tab: media players (in this order)",
+          "keuken": "Kitchen tab: media players (in this order)",
+          "slaapkamer": "Bedroom tab: media players (in this order)",
+          "cast": "Chromecast players belonging to a player above (matched by name): playback info and controls"
+        }
+      }
+    }
+  }
+}

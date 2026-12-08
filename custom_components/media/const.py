@@ -1,0 +1,36 @@
+"""Constanten voor de Media-integratie."""
+
+from __future__ import annotations
+
+DOMAIN = "media"
+
+# Een lijst mediaspelers per kamer (tabblad), in deze volgorde getoond.
+KAMERS = ("woonkamer", "keuken", "slaapkamer")
+# Chromecast-spelers die bij een speler hierboven horen (zelfde naam): wat er
+# speelt en de afspeelknoppen komen daarvandaan.
+CONF_CAST = "cast"
+LIJST_VELDEN = (*KAMERS, CONF_CAST)
+
+# Standaardindeling, op de ruimtes in Home Assistant (gecontroleerd op
+# 2026-12-08); dezelfde spelers als het oude tabblad Media van Woning.
+STANDAARD: dict[str, list[str]] = {
+    "woonkamer": [
+        "media_player.sony_kd_55ag8",
+        "media_player.tv_streamer",
+        "media_player.mediabox",
+        "media_player.soundbar_woonkamer_2",
+    ],
+    "keuken": ["media_player.soundbar_keuken"],
+    "slaapkamer": [
+        "media_player.lg_webos_tv_nano816na",
+        "media_player.slaapkamer_2",
+        "media_player.jbl_soundbar_slaapkamer",
+    ],
+    # Chromecast van de Q-Series Soundbar in de woonkamer.
+    CONF_CAST: ["media_player.q_series_soundbar_2"],
+}
+
+# Paneel. Niet "media": daar serveert Home Assistant de lokale mediabestanden.
+PANEEL_URL = "mediaspelers"
+PANEEL_COMPONENT = "media-panel"
+PANEEL_STATISCH = "/media_static"

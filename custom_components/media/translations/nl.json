@@ -1,0 +1,39 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Media is al ingesteld."
+    },
+    "error": {
+      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant."
+    },
+    "step": {
+      "user": {
+        "title": "Media instellen",
+        "description": "Kies de mediaspelers per kamer. Een kamer mag leeg zijn. Een afstandsbediening van hetzelfde apparaat (Google TV Streamer, Ziggo Mediabox) verschijnt vanzelf.",
+        "data": {
+          "woonkamer": "Tabblad Woonkamer: mediaspelers (in deze volgorde)",
+          "keuken": "Tabblad Keuken: mediaspelers (in deze volgorde)",
+          "slaapkamer": "Tabblad Slaapkamer: mediaspelers (in deze volgorde)",
+          "cast": "Chromecast-spelers bij een speler hierboven (gekoppeld op naam): wat er speelt en afspeelknoppen"
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant."
+    },
+    "step": {
+      "init": {
+        "title": "Opties Media",
+        "description": "Kies de mediaspelers per kamer. Een kamer mag leeg zijn. Een afstandsbediening van hetzelfde apparaat (Google TV Streamer, Ziggo Mediabox) verschijnt vanzelf.",
+        "data": {
+          "woonkamer": "Tabblad Woonkamer: mediaspelers (in deze volgorde)",
+          "keuken": "Tabblad Keuken: mediaspelers (in deze volgorde)",
+          "slaapkamer": "Tabblad Slaapkamer: mediaspelers (in deze volgorde)",
+          "cast": "Chromecast-spelers bij een speler hierboven (gekoppeld op naam): wat er speelt en afspeelknoppen"
+        }
+      }
+    }
+  }
+}
