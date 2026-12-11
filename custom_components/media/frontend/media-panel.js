@@ -1180,4 +1180,6 @@ const CSS = `
   }
 `;
 
-customElements.define("media-panel", MediaPanel);
+if (!customElements.get("media-panel")) {
+  customElements.define("media-panel", MediaPanel);
+}
