@@ -43,3 +43,7 @@ kamer en de bijbehorende Chromecasts.
 
 Het paneel staat op `/mediaspelers`: onder `/media` serveert Home Assistant
 zelf de lokale mediabestanden.
+
+## Licentie
+
+[PolyForm Noncommercial 1.0.0](LICENSE): vrij te gebruiken, aan te passen en te delen voor privé- en ander niet-commercieel gebruik. Commercieel gebruik is niet toegestaan.
