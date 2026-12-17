@@ -24,6 +24,15 @@ van wat het apparaat ondersteunt.
   bron, app en wat er speelde. De Ziggo Mediabox heeft die knop niet: die staat
   uitgesloten van de recorder.
 
+- **Bedden**: op het tabblad Slaapkamer staan maximaal twee verstelbare
+  bedden, ingeklapt. Uitgeklapt verschijnt een zijaanzicht met pijlen voor rug, benen
+  en (in het midden) beide samen. Het bed beweegt alleen zolang een pijl
+  ingedrukt is, hooguit 30 seconden per keer. Valt het paneel of de wifi weg,
+  dan stopt Home Assistant het bed binnen ongeveer een seconde. Nodig:
+  [Adjustable Bed](https://github.com/kristofferR/ha-adjustable-bed) met het
+  bedtype FurniMove; geef daarna in de opties van Media elk bed een naam en
+  kies het apparaat. Een bed zonder naam en apparaat krijgt geen kaart.
+
 ## Standaardindeling
 
 Vooraf ingevuld op de ruimtes in Home Assistant:

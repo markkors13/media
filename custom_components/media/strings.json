@@ -4,7 +4,9 @@
       "single_instance_allowed": "Media is already configured."
     },
     "error": {
-      "entiteit_onbekend": "This entity does not exist in Home Assistant."
+      "entiteit_onbekend": "This entity does not exist in Home Assistant.",
+      "apparaat_onbekend": "This device does not exist in Home Assistant.",
+      "bed_dubbel": "This bed is already used for the other card."
     },
     "step": {
       "user": {
@@ -14,14 +16,20 @@
           "woonkamer": "Living room tab: media players (in this order)",
           "keuken": "Kitchen tab: media players (in this order)",
           "slaapkamer": "Bedroom tab: media players (in this order)",
-          "cast": "Chromecast players belonging to a player above (matched by name): playback info and controls"
+          "cast": "Chromecast players belonging to a player above (matched by name): playback info and controls",
+          "bed_1_naam": "Bed 1: name on the card",
+          "bed_1": "Bed 1: device from Adjustable Bed",
+          "bed_2_naam": "Bed 2: name on the card",
+          "bed_2": "Bed 2: device from Adjustable Bed"
         }
       }
     }
   },
   "options": {
     "error": {
-      "entiteit_onbekend": "This entity does not exist in Home Assistant."
+      "entiteit_onbekend": "This entity does not exist in Home Assistant.",
+      "apparaat_onbekend": "This device does not exist in Home Assistant.",
+      "bed_dubbel": "This bed is already used for the other card."
     },
     "step": {
       "init": {
@@ -31,7 +39,11 @@
           "woonkamer": "Living room tab: media players (in this order)",
           "keuken": "Kitchen tab: media players (in this order)",
           "slaapkamer": "Bedroom tab: media players (in this order)",
-          "cast": "Chromecast players belonging to a player above (matched by name): playback info and controls"
+          "cast": "Chromecast players belonging to a player above (matched by name): playback info and controls",
+          "bed_1_naam": "Bed 1: name on the card",
+          "bed_1": "Bed 1: device from Adjustable Bed",
+          "bed_2_naam": "Bed 2: name on the card",
+          "bed_2": "Bed 2: device from Adjustable Bed"
         }
       }
     }

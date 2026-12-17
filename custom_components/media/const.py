@@ -11,6 +11,12 @@ KAMERS = ("woonkamer", "keuken", "slaapkamer")
 CONF_CAST = "cast"
 LIJST_VELDEN = (*KAMERS, CONF_CAST)
 
+# Verstelbare bedden op het tabblad Slaapkamer, in deze volgorde. De sleutel
+# is het optieveld met het apparaat uit de integratie Adjustable Bed, de waarde
+# het optieveld met de naam op de kaart.
+BED_DOMEIN = "adjustable_bed"
+BEDDEN: dict[str, str] = {"bed_1": "bed_1_naam", "bed_2": "bed_2_naam"}
+
 # Standaardindeling, op de ruimtes in Home Assistant (gecontroleerd op
 # 2026-12-08); dezelfde spelers als het oude tabblad Media van Woning.
 STANDAARD: dict[str, list[str]] = {

@@ -1,7 +1,8 @@
 """Media: de tv's, soundbars en streamers per kamer in één paneel.
 
-Alleen een paneel: de integratie leest bestaande mediaspelers. Het paneel
-bedient ze zelf via de gewone diensten (media_player en remote).
+De integratie leest bestaande mediaspelers; het paneel bedient ze zelf via de
+gewone diensten (media_player en remote). Alleen de verstelbare bedden lopen
+via de integratie, zodat een bed stopt als het paneel wegvalt (zie bedden.py).
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
+from . import bedden
 from .const import CONF_CAST, DOMAIN, KAMERS, PANEEL_COMPONENT, PANEEL_STATISCH, PANEEL_URL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -31,6 +33,7 @@ PANEEL_BESTAND = "media-panel.js"
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_data)
+    bedden.async_registreer(hass)
     # Een statisch pad kan maar één keer per HA-run geregistreerd worden.
     await hass.http.async_register_static_paths(
         [StaticPathConfig(PANEEL_STATISCH, str(FRONTEND_MAP), cache_headers=False)]
@@ -38,10 +41,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-def paneel_data(entry: ConfigEntry) -> dict[str, Any]:
+def paneel_data(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     return {
         "kamers": {kamer: list(entry.data.get(kamer, [])) for kamer in KAMERS},
         "cast": list(entry.data.get(CONF_CAST, [])),
+        "bedden": bedden.overzicht(hass, entry),
     }
 
 
@@ -54,7 +58,7 @@ def ws_data(
     if not entries:
         connection.send_error(msg["id"], "niet_geladen", "De Media-integratie is niet geladen")
         return
-    connection.send_result(msg["id"], paneel_data(entries[0]))
+    connection.send_result(msg["id"], paneel_data(hass, entries[0]))
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -80,5 +84,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    await bedden.async_stop_alles(hass)
     frontend.async_remove_panel(hass, PANEEL_URL, warn_if_unknown=False)
     return True

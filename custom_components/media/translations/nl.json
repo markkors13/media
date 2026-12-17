@@ -4,7 +4,9 @@
       "single_instance_allowed": "Media is al ingesteld."
     },
     "error": {
-      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant."
+      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant.",
+      "apparaat_onbekend": "Dit apparaat bestaat niet in Home Assistant.",
+      "bed_dubbel": "Dit bed is al gekozen bij de andere kaart."
     },
     "step": {
       "user": {
@@ -14,14 +16,20 @@
           "woonkamer": "Tabblad Woonkamer: mediaspelers (in deze volgorde)",
           "keuken": "Tabblad Keuken: mediaspelers (in deze volgorde)",
           "slaapkamer": "Tabblad Slaapkamer: mediaspelers (in deze volgorde)",
-          "cast": "Chromecast-spelers bij een speler hierboven (gekoppeld op naam): wat er speelt en afspeelknoppen"
+          "cast": "Chromecast-spelers bij een speler hierboven (gekoppeld op naam): wat er speelt en afspeelknoppen",
+          "bed_1_naam": "Bed 1: naam op de kaart",
+          "bed_1": "Bed 1: apparaat uit Adjustable Bed",
+          "bed_2_naam": "Bed 2: naam op de kaart",
+          "bed_2": "Bed 2: apparaat uit Adjustable Bed"
         }
       }
     }
   },
   "options": {
     "error": {
-      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant."
+      "entiteit_onbekend": "Deze entiteit bestaat niet in Home Assistant.",
+      "apparaat_onbekend": "Dit apparaat bestaat niet in Home Assistant.",
+      "bed_dubbel": "Dit bed is al gekozen bij de andere kaart."
     },
     "step": {
       "init": {
@@ -31,7 +39,11 @@
           "woonkamer": "Tabblad Woonkamer: mediaspelers (in deze volgorde)",
           "keuken": "Tabblad Keuken: mediaspelers (in deze volgorde)",
           "slaapkamer": "Tabblad Slaapkamer: mediaspelers (in deze volgorde)",
-          "cast": "Chromecast-spelers bij een speler hierboven (gekoppeld op naam): wat er speelt en afspeelknoppen"
+          "cast": "Chromecast-spelers bij een speler hierboven (gekoppeld op naam): wat er speelt en afspeelknoppen",
+          "bed_1_naam": "Bed 1: naam op de kaart",
+          "bed_1": "Bed 1: apparaat uit Adjustable Bed",
+          "bed_2_naam": "Bed 2: naam op de kaart",
+          "bed_2": "Bed 2: apparaat uit Adjustable Bed"
         }
       }
     }

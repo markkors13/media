@@ -20,6 +20,8 @@ const MDI = {
   "chevron-down": "M7.41 8.58L12 13.17L16.59 8.58L18 10L12 16L6 10L7.41 8.58Z",
   "chevron-left": "M15.41 16.58L10.83 12L15.41 7.41L14 6L8 12L14 18L15.41 16.58Z",
   "chevron-right": "M8.59 16.58L13.17 12L8.59 7.41L10 6L16 12L10 18L8.59 16.58Z",
+  "arrow-up": "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z",
+  "arrow-down": "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z",
   "arrow-left": "M20 11V13H8L13.5 18.5L12.08 19.92L4.16 12L12.08 4.08L13.5 5.5L8 11H20Z",
   "remote": "M9 2H15A2 2 0 0 1 17 4V20A2 2 0 0 1 15 22H9A2 2 0 0 1 7 20V4A2 2 0 0 1 9 2M12 5A2 2 0 0 0 10 7A2 2 0 0 0 12 9A2 2 0 0 0 14 7A2 2 0 0 0 12 5M10 12V14H11V12M13 12V14H14V12M10 16V18H11V16M13 16V18H14V16Z",
   "bed-outline": "M7 14C8.66 14 10 12.66 10 11C10 9.34 8.66 8 7 8C5.34 8 4 9.34 4 11C4 12.66 5.34 14 7 14M7 10C7.55 10 8 10.45 8 11C8 11.55 7.55 12 7 12C6.45 12 6 11.550 6 11C6 10.45 6.45 10 7 10M19 7H11V15H3V5H1V20H3V17H21V20H23V11C23 8.79 21.21 7 19 7M21 15H13V9H19C20.1 9 21 9.9 21 11Z",
@@ -178,6 +180,20 @@ const AFSTAND_TOETSEN = {
   },
 };
 
+// Pijlen bij een bed: beweging, icoon, plek en wat er in beeld komt. Het bed
+// beweegt zolang een pijl ingedrukt is; `BED_HERHAAL_MS` hoort bij de
+// bewaking van 1 seconde in bedden.py.
+const BED_PIJLEN = [
+  ["rug_op", "arrow-up", "rug boven", "Rug omhoog"],
+  ["samen_op", "arrow-up", "samen boven", "Rug en benen omhoog"],
+  ["benen_op", "arrow-up", "benen boven", "Benen omhoog"],
+  ["rug_neer", "arrow-down", "rug onder", "Rug omlaag"],
+  ["samen_neer", "arrow-down", "samen onder", "Rug en benen omlaag"],
+  ["benen_neer", "arrow-down", "benen onder", "Benen omlaag"],
+];
+const BED_TEKST = Object.fromEntries(BED_PIJLEN.map(([id, , , tekst]) => [id, tekst]));
+const BED_HERHAAL_MS = 250;
+
 // HA maakt het paneel bij elk bezoek opnieuw aan; de spelerlijst onthouden.
 const GEHEUGEN = {};
 
@@ -201,6 +217,10 @@ class MediaPanel extends HTMLElement {
     this._bezig = new Set();
     // Spelers waarvan de afstandsbediening open staat.
     this._uitgeklapt = new Set();
+    // De pijl van een bed die nu ingedrukt is.
+    this._bedDruk = null;
+    this._bedLos = () => this._losBed();
+    this._bedZicht = () => document.hidden && this._losBed();
   }
 
   // -- levenscyclus ---------------------------------------------------------
@@ -242,6 +262,9 @@ class MediaPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    window.addEventListener("blur", this._bedLos);
+    window.addEventListener("pagehide", this._bedLos);
+    document.addEventListener("visibilitychange", this._bedZicht);
     this._timer = setInterval(() => this._laad(), VERVERS_MS);
     this._resize = new ResizeObserver(() => {
       const breedte = this._main?.clientWidth;
@@ -255,6 +278,10 @@ class MediaPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._losBed();
+    window.removeEventListener("blur", this._bedLos);
+    window.removeEventListener("pagehide", this._bedLos);
+    document.removeEventListener("visibilitychange", this._bedZicht);
     clearInterval(this._timer);
     clearTimeout(this._scrollWacht);
     this._scrollWacht = null;
@@ -297,6 +324,7 @@ class MediaPanel extends HTMLElement {
       const vak = ev.target.closest?.(".tipvak");
       if (vak && ev.relatedTarget?.closest?.(".tipvak") !== vak) this._tip(null);
     });
+    this._bouwBed(root);
     root.addEventListener("change", (ev) => this._wijziging(ev));
     root.addEventListener("input", (ev) => this._invoer(ev));
     this._scroll.addEventListener("scroll", () => (this._gescrold = Date.now()), { passive: true });
@@ -422,6 +450,12 @@ class MediaPanel extends HTMLElement {
         break;
       case "media-geschiedenis":
         this._openGeschiedenis(waarde);
+        break;
+      case "bed-open":
+        this._losBed();
+        if (this._uitgeklapt.has(waarde)) this._uitgeklapt.delete(waarde);
+        else this._uitgeklapt.add(waarde);
+        this._render();
         break;
       case "afstand-open":
         if (this._uitgeklapt.has(waarde)) this._uitgeklapt.delete(waarde);
@@ -568,6 +602,10 @@ class MediaPanel extends HTMLElement {
   // Spelers van een kamer, in de volgorde uit de opties. Een Chromecast komt
   // alleen in beeld via de speler met dezelfde naam.
   _kamer(kamer) {
+    return this._spelers(kamer) + (kamer === "slaapkamer" ? this._bedden() : "");
+  }
+
+  _spelers(kamer) {
     const hoofd = (this._data.kamers?.[kamer] || []).filter((id) => this._st(id));
     if (!hoofd.length) {
       return `<section class="kaart">Er staan nog geen spelers in deze kamer. ${this._optiesKnop()}</section>`;
@@ -738,6 +776,124 @@ class MediaPanel extends HTMLElement {
         ? `${bronKeuze}${this._afstandsbediening(afstand, naam)}`
         : `${bediening.length ? `<div class="bediening">${bediening.join("")}</div>` : ""}${volumeRij}${bronKeuze}`}
     </div>`;
+  }
+
+  // -- bedden ---------------------------------------------------------------
+
+  _bedden() {
+    const bedden = this._data.bedden || [];
+    return bedden.length ? `<section class="spelers">${bedden.map((bed) => this._bed(bed)).join("")}</section>` : "";
+  }
+
+  _bed(bed) {
+    const open = this._uitgeklapt.has(bed.id);
+    const beweegt = this._bedDruk?.bed === bed.id ? this._bedDruk.beweging : "";
+    const weg = !bed.gekoppeld || !bed.beschikbaar;
+    const status = !bed.gekoppeld ? "nog niet gekoppeld" : !bed.beschikbaar ? "niet beschikbaar" : beweegt ? `${BED_TEKST[beweegt]}…` : "gereed";
+    const inhoud = !open ? ""
+      : !bed.gekoppeld ? `<div class="bed-uitleg"><p class="sub">Voeg het bed toe in Adjustable Bed en kies het daarna in de opties van Media.</p>${this._optiesKnop()}</div>`
+      : !bed.beschikbaar ? '<div class="bed-uitleg"><p class="sub">Adjustable Bed is niet geladen voor dit bed.</p></div>'
+      : this._bedBediening(bed, beweegt);
+    return `<div class="speler ${weg && !open ? "weg" : ""}">
+      <button class="lamp-kop bed-kop" data-actie="bed-open" data-waarde="${esc(bed.id)}" aria-expanded="${open}">
+        <span class="media-icoon ${beweegt ? "aan" : ""}">${icoon("mdi:bed-outline")}</span>
+        <span class="lamp-tekst">
+          <span class="lamp-naam">${esc(bed.naam)}</span>
+          <span class="sub">${status}</span>
+        </span>
+        ${icoon(open ? "mdi:chevron-up" : "mdi:chevron-down", "bed-pijltje")}
+      </button>
+      ${inhoud}
+    </div>`;
+  }
+
+  // Zijaanzicht met de pijlen eromheen. De tekening toont welk deel beweegt,
+  // niet de stand: die geeft het bed niet door.
+  _bedBediening(bed, beweegt) {
+    const deel = beweegt.split("_")[0];
+    const rug = deel === "rug" || deel === "samen" ? "beweegt" : "";
+    const benen = deel === "benen" || deel === "samen" ? "beweegt" : "";
+    return `<div class="bed" role="group" aria-label="${esc(bed.naam)} verstellen">
+      <svg viewBox="0 0 280 252" aria-hidden="true">
+        <rect x="12" y="90" width="8" height="94" rx="3"/><rect x="20" y="164" width="242" height="10" rx="3"/><rect x="250" y="174" width="8" height="10"/>
+        <line x1="112" y1="148" x2="150" y2="148"/>
+        <line class="${rug}" x1="112" y1="148" x2="42" y2="106"/>
+        <line class="kussen" x1="50" y1="94" x2="68" y2="105"/>
+        <line class="${benen}" x1="150" y1="148" x2="194" y2="123"/><line class="${benen}" x1="194" y1="123" x2="250" y2="142"/>
+        <text x="34" y="77">Rug</text><text x="140" y="77">Samen</text><text x="246" y="77">Benen</text>
+      </svg>
+      ${BED_PIJLEN.map(([id, icon, plek, tekst]) =>
+        `<button class="bed-knop ${plek} ${beweegt === id ? "actief" : ""}" data-bed="${esc(bed.id)}" data-beweging="${id}" aria-label="${tekst}, ingedrukt houden">${icoon(icon)}</button>`).join("")}
+    </div>`;
+  }
+
+  // Indrukken en loslaten, met vinger, muis of toetsenbord. Loslaten telt
+  // overal: ook naast de knop, bij een gebaar van het systeem of als het
+  // venster naar de achtergrond gaat.
+  _bouwBed(root) {
+    const knop = (ev) => ev.target.closest?.(".bed-knop");
+    root.addEventListener("pointerdown", (ev) => {
+      const doel = knop(ev);
+      if (!doel || ev.button !== 0 || !ev.isPrimary) return;
+      ev.preventDefault();
+      doel.setPointerCapture?.(ev.pointerId);
+      this._drukBed(doel, ev.pointerId);
+    });
+    for (const soort of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      root.addEventListener(soort, (ev) => {
+        if (this._bedDruk && this._bedDruk.aanwijzer === ev.pointerId) this._losBed();
+      });
+    }
+    root.addEventListener("keydown", (ev) => {
+      const doel = knop(ev);
+      if (!doel || ![" ", "Enter"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (!ev.repeat) this._drukBed(doel, "toets");
+    });
+    for (const soort of ["keyup", "focusout"]) {
+      root.addEventListener(soort, () => {
+        if (this._bedDruk?.aanwijzer === "toets") this._losBed();
+      });
+    }
+    // Lang drukken opent anders een menu.
+    root.addEventListener("contextmenu", (ev) => knop(ev) && ev.preventDefault());
+  }
+
+  _drukBed(doel, aanwijzer) {
+    if (this._bedDruk) return;
+    const druk = {
+      bed: doel.dataset.bed,
+      beweging: doel.dataset.beweging,
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`,
+      aanwijzer,
+    };
+    this._bedDruk = druk;
+    this._stuurBed(druk, true);
+    druk.timer = setInterval(() => this._stuurBed(druk, false), BED_HERHAAL_MS);
+    this._render();
+  }
+
+  async _stuurBed(druk, start) {
+    try {
+      const antwoord = await this._hass.callWS({ type: "media/bed_beweeg", bed: druk.bed, beweging: druk.beweging, druk: druk.id, start });
+      if (this._bedDruk !== druk || antwoord.actief) return;
+      this._losBed();
+      if (antwoord.fout) this._melding(antwoord.fout);
+    } catch (err) {
+      if (this._bedDruk !== druk) return;
+      this._losBed();
+      this._melding(verbindingWeg(err) ? "Geen verbinding met Home Assistant" : foutTekst(err));
+    }
+  }
+
+  _losBed() {
+    const druk = this._bedDruk;
+    if (!druk) return;
+    this._bedDruk = null;
+    clearInterval(druk.timer);
+    // Komt dit niet aan, dan stopt Home Assistant het bed zelf na een seconde.
+    this._hass.callWS({ type: "media/bed_los", bed: druk.bed, druk: druk.id }).catch(() => {});
+    this._render();
   }
 
   // Afstandsbediening bij een speler: de remote-entiteit van hetzelfde
@@ -1140,6 +1296,31 @@ const CSS = `
     left: 50px; top: 50px; width: 76px; height: 76px; font: 600 15px/1 inherit;
     background: var(--me-kaart) !important; border: 1px solid var(--me-rand) !important;
   }
+
+  .bed-kop { width: 100%; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bed-pijltje { flex: none; color: var(--secondary-text-color); }
+  .bed-uitleg { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--me-rand); }
+  .bed { position: relative; width: 280px; max-width: 100%; height: 252px; margin: 12px auto 4px; }
+  .bed > svg { position: absolute; top: 0; left: 50%; width: 280px; height: 252px; margin-left: -140px; pointer-events: none; }
+  .bed > svg rect { fill: color-mix(in srgb, var(--secondary-text-color) 55%, var(--me-kaart)); }
+  .bed > svg line { stroke: color-mix(in srgb, var(--secondary-text-color) 75%, var(--me-kaart)); stroke-width: 18; stroke-linecap: round; transition: stroke .15s; }
+  .bed > svg line.kussen { stroke: color-mix(in srgb, var(--secondary-text-color) 40%, var(--me-kaart)); stroke-width: 9; }
+  .bed > svg line.beweegt { stroke: var(--me-groen); }
+  .bed > svg text { font-size: 12px; fill: var(--secondary-text-color); text-anchor: middle; }
+  .bed-knop {
+    position: absolute; width: 64px; height: 44px; border-radius: 22px; padding: 0;
+    border: 1px solid var(--me-rand); background: var(--me-kaart); color: var(--primary-text-color);
+    cursor: pointer; display: grid; place-items: center; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  .bed-knop.rug { left: 2px; }
+  .bed-knop.benen { right: 2px; }
+  .bed-knop.samen { left: 50%; margin-left: -42px; width: 84px; height: 58px; border-radius: 29px; }
+  .bed-knop.samen .mdi { width: 34px; height: 34px; }
+  .bed-knop.boven { top: 14px; }
+  .bed-knop.samen.boven { top: 0; }
+  .bed-knop.onder { top: 194px; }
+  .bed-knop.actief { background: color-mix(in srgb, var(--me-groen) 18%, var(--me-kaart)); border-color: var(--me-groen); color: var(--me-groen); }
 
   .volume input[type="range"] { flex: 1; margin: 0; accent-color: var(--me-groen); }
   .vol-pct { min-width: 38px; text-align: right; }
