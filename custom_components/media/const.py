@@ -24,7 +24,9 @@ STANDAARD: dict[str, list[str]] = {
         "media_player.sony_kd_55ag8",
         "media_player.tv_streamer",
         "media_player.mediabox",
-        "media_player.soundbar_woonkamer_2",
+        # Q-Series Soundbar via Cast; via SmartThings kan niet meer sinds
+        # Samsung een betaald API-plan vraagt (2026-12-15).
+        "media_player.q_series_soundbar_2",
     ],
     "keuken": ["media_player.soundbar_keuken"],
     "slaapkamer": [
@@ -32,8 +34,7 @@ STANDAARD: dict[str, list[str]] = {
         "media_player.slaapkamer_2",
         "media_player.jbl_soundbar_slaapkamer",
     ],
-    # Chromecast van de Q-Series Soundbar in de woonkamer.
-    CONF_CAST: ["media_player.q_series_soundbar_2"],
+    CONF_CAST: [],
 }
 
 # Paneel. Niet "media": daar serveert Home Assistant de lokale mediabestanden.

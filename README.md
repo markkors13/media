@@ -7,13 +7,27 @@ Warmtepomp; vervangt het tabblad Media van het Woning-paneel.
 ## Paneel
 
 Drie tabbladen: **Woonkamer**, **Keuken** en **Slaapkamer**. Per speler:
-aan/uit, wat er speelt, afspelen, volume, dempen en bronkeuze, afhankelijk
-van wat het apparaat ondersteunt.
+aan/uit, wat er speelt, afspelen, volume (knoppen zachter, dempen en harder;
+de stand staat in de statusregel) en bronkeuze, afhankelijk van wat het
+apparaat ondersteunt. Een speler zonder eigen volumestappen (zoals de soundbar
+via Cast) gaat per klik 1% omhoog of omlaag (`VOLUME_STAP` in het paneel), in
+plaats van de 10% van Home Assistant.
 
 - **Afstandsbediening**: heeft het apparaat ook een `remote`-entiteit van
   Android TV Remote (Google TV Streamer) of LG Horizon (Ziggo Mediabox), dan
   opent de knop met de afstandsbediening pijltjes, OK, terug, home en de
-  afspeel- of zenderknoppen.
+  afspeel- of zenderknoppen. Een LG-tv (webOS) heeft geen `remote`-entiteit;
+  daar gaan de toetsen via de dienst `webostv.button`.
+- **Ingang van de tv**: bij TV Woonkamer staan knoppen voor *Ziggo Mediabox*
+  en *Google Streamer*. Die hangen via HDMI-CEC achter de soundbar; de tv
+  schakelt de soundbar naar het juiste apparaat. De knoppen verschijnen
+  alleen als de tv aanstaat en die bronnen meldt (lijst `TV_BRONNEN` in het
+  paneel), en vervangen dan de keuzelijst met bronnen.
+- **Soundbar volgt de tv**: de Q-Series Soundbar staat alleen via Cast in Home
+  Assistant, en Cast meldt "uit" zolang er niets gecast wordt. De kaart toont
+  daarom de aan/uit-status van de tv (de soundbar gaat via HDMI-CEC mee).
+  Wordt er gecast, dan gelden de status en bediening van Cast (lijst
+  `VOLGT_TV` in het paneel).
 - **Chromecast**: een soundbar die ook als Chromecast in Home Assistant staat,
   krijgt die erbij (optie *Chromecast-spelers*, gekoppeld op dezelfde naam).
   Zodra er iets via Chromecast speelt, toont de kaart app, titel en hoes en
@@ -39,7 +53,7 @@ Vooraf ingevuld op de ruimtes in Home Assistant:
 
 | Kamer | Spelers |
 |---|---|
-| Woonkamer | TV Woonkamer (Sony), Streamer (Google TV), Mediabox (Ziggo), Q-Series Soundbar |
+| Woonkamer | TV Woonkamer (Sony), Streamer (Google TV), Mediabox (Ziggo), Q-Series Soundbar (Cast) |
 | Keuken | Soundbar Keuken (SoundTouch) |
 | Slaapkamer | TV slaapkamer (LG), Streamer (Chromecast met Google TV), JBL soundbar |
 
