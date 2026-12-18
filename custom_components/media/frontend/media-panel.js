@@ -157,9 +157,15 @@ const PIJLEN = (op, neer, links, rechts, ok) => ({
 // tv die bron ook meldt.
 const TV_BRONNEN = {
   "media_player.sony_kd_55ag8": [
-    { bron: "Mediabox", naam: "Ziggo Mediabox" },
-    { bron: "Tv in Family r", naam: "Google Streamer" },
+    { bron: "Mediabox", naam: "Ziggo Mediabox", spelers: ["media_player.mediabox"] },
+    { bron: "Tv in Family r", naam: "Google Streamer", spelers: ["media_player.tv_streamer", "media_player.tv_in_family_room"] },
   ],
+};
+// Beide kastjes hangen via de soundbar aan HDMI 3, dus de tv meldt meestal
+// alleen "HDMI 3/ARC" en niet welk kastje beeld geeft. Staat er dan precies
+// één kastje aan, dan is dat de actieve bron.
+const TV_DOORGEEF = {
+  "media_player.sony_kd_55ag8": ["HDMI 3/ARC"],
 };
 // Spelers waarvan de aan/uit-status met een tv meeloopt. De Q-Series Soundbar
 // staat alleen via Cast in Home Assistant, en Cast meldt "uit" zolang er niets
@@ -198,6 +204,17 @@ const AFSTAND_TOETSEN = {
     zenderOp: ["ChannelUp", "mdi:plus", "Volgende zender"],
     boven: ["terug", "home", "gids"],
     onder: ["zenderNeer", "zenderOp"],
+  },
+  // Sony Bravia TV (IRCC-toetsnamen van de tv).
+  braviatv: {
+    ...PIJLEN("Up", "Down", "Left", "Right", "Confirm"),
+    terug: ["Return", "mdi:arrow-left", "Terug"],
+    home: ["Home", "mdi:home-outline", "Home"],
+    zachter: ["VolumeDown", "mdi:volume-minus", "Zachter"],
+    dempen: ["Mute", "mdi:volume-off", "Dempen"],
+    harder: ["VolumeUp", "mdi:volume-plus", "Harder"],
+    boven: ["terug", "home"],
+    onder: ["zachter", "dempen", "harder"],
   },
   // LG webOS TV: geen remote-entiteit; de toetsen gaan via de dienst
   // webostv.button naar de mediaspeler zelf (`eigen`).
@@ -497,7 +514,7 @@ class MediaPanel extends HTMLElement {
         this._render();
         break;
       case "tv-bron":
-        if (doel.dataset.bron !== this._st(waarde)?.attributes?.source) {
+        if (doel.dataset.bron !== this._actieveTvBron(waarde, this._st(waarde)?.attributes?.source)) {
           this._diensten([["media_player", "select_source", { entity_id: waarde, source: doel.dataset.bron }]], waarde);
         }
         break;
@@ -642,7 +659,7 @@ class MediaPanel extends HTMLElement {
     // kamer onder elkaar staan.
     this._plekken = {
       geschiedenis: hoofd.some((id) => this._heeftGeschiedenis(id)),
-      afstand: hoofd.some((id) => this._afstandVoor(id)),
+      afstand: true,
     };
     return `<section class="spelers">${hoofd.map((id) => this._speler(id)).join("")}</section>`;
   }
@@ -659,6 +676,16 @@ class MediaPanel extends HTMLElement {
     return (this._data?.cast || []).find(
       (c) => c !== id && (this._st(c)?.attributes?.friendly_name || "").trim().toLowerCase() === naam,
     ) || null;
+  }
+
+  // Bron van een tv met snelknoppen: de gemelde bron, of bij een doorgeefingang
+  // (zie TV_DOORGEEF) het enige kastje dat aan staat.
+  _actieveTvBron(id, bron) {
+    const snel = TV_BRONNEN[id] || [];
+    if (snel.some((s) => s.bron === bron)) return bron;
+    if (!(TV_DOORGEEF[id] || []).includes(bron)) return null;
+    const aan = snel.filter((s) => (s.spelers || []).some((p) => MEDIA_AAN.has(this._st(p)?.state)));
+    return aan.length === 1 ? aan[0].bron : null;
   }
 
   // Er speelt iets via Chromecast (Cast staat "off" zolang er geen app draait).
@@ -734,10 +761,12 @@ class MediaPanel extends HTMLElement {
     const media = ca || a;
     const mediaId = viaCast ? cast : id;
     const mf = viaCast ? ca.supported_features || 0 : f;
-    const titel = [media.media_title, media.media_artist || media.media_series_title].filter(Boolean).join(" · ");
+    // Een tv meldt de ingang ook als titel ("HDMI 3/ARC"): dat staat al in de status.
+    const titel = [media.media_title === a.source && !viaCast ? "" : media.media_title, media.media_artist || media.media_series_title].filter(Boolean).join(" · ");
     const snel = TV_BRONNEN[id] || [];
+    const actieveBron = this._actieveTvBron(id, a.source);
     const bronNaam = (b) => snel.find((s) => s.bron === b)?.naam || b;
-    const bron = viaCast ? `${ca.app_name || "Chromecast"} via Chromecast` : a.app_name || bronNaam(a.source) || "";
+    const bron = viaCast ? `${ca.app_name || "Chromecast"} via Chromecast` : a.app_name || bronNaam(actieveBron || a.source) || "";
     const volume = getal(a.volume_level);
     const dempen = a.is_volume_muted === true;
     const castStatus = viaCast ? MEDIA_STATUS[this._st(cast).state] : null;
@@ -748,8 +777,13 @@ class MediaPanel extends HTMLElement {
     ].filter(Boolean).join(" · ");
     const knop = (actie, icon, label, doel = id) =>
       `<button class="rond" data-actie="${actie}" data-waarde="${esc(doel)}" aria-label="${label}" ${this._bezig.has(doel) ? "disabled" : ""}>${icoon(icon)}</button>`;
-    const bediening = [];
-    if (aan || viaCast) {
+    // Staat de speler uit, dan toch de vaste knoppen: wie er een indrukt,
+    // krijgt een melding (zie _mediaActie). Aan geldt wat de speler kan.
+    const uit = !(aan || viaCast);
+    const bediening = uit
+      ? [knop("media-vorige", "mdi:skip-previous", "Vorige"), knop("media-afspelen", "mdi:play", "Afspelen"), knop("media-volgende", "mdi:skip-next", "Volgende")]
+      : [];
+    if (!uit) {
       const speeltNu = this._st(mediaId).state === "playing";
       if (mf & MF.PREVIOUS_TRACK) bediening.push(knop("media-vorige", "mdi:skip-previous", "Vorige", mediaId));
       if (mf & (MF.PAUSE | MF.PLAY)) bediening.push(knop("media-afspelen", speeltNu ? "mdi:pause" : "mdi:play", speeltNu ? "Pauzeren" : "Afspelen", mediaId));
@@ -759,11 +793,11 @@ class MediaPanel extends HTMLElement {
     // harder werken ook bij een speler die alleen een volumestand kent
     // (Home Assistant zet die dan een stap lager of hoger).
     let volumeRij = "";
-    if (aan && f & (MF.VOLUME_SET | MF.VOLUME_STEP | MF.VOLUME_MUTE)) {
-      const stappen = f & (MF.VOLUME_SET | MF.VOLUME_STEP);
+    if (uit || (aan && f & (MF.VOLUME_SET | MF.VOLUME_STEP | MF.VOLUME_MUTE))) {
+      const stappen = uit || f & (MF.VOLUME_SET | MF.VOLUME_STEP);
       volumeRij = `<div class="volume">
         ${stappen ? knop("media-zachter", "mdi:volume-minus", "Zachter") : ""}
-        ${f & MF.VOLUME_MUTE ? knop("media-dempen", dempen ? "mdi:volume-off" : "mdi:volume-high", dempen ? "Geluid aan" : "Dempen") : ""}
+        ${uit || f & MF.VOLUME_MUTE ? knop("media-dempen", dempen ? "mdi:volume-off" : "mdi:volume-high", dempen ? "Geluid aan" : "Dempen") : ""}
         ${stappen ? knop("media-harder", "mdi:volume-plus", "Harder") : ""}
       </div>`;
     }
@@ -777,8 +811,8 @@ class MediaPanel extends HTMLElement {
         </select></label>`
       : "";
     const snelKeuze = aan && f & MF.SELECT_SOURCE && snelBronnen.length
-      ? `<div class="segment tv-bron" role="group" aria-label="Ingang ${esc(naam)}" style="grid-template-columns:repeat(${snelBronnen.length},1fr)">
-          ${snelBronnen.map((s) => `<button class="${s.bron === a.source ? "actief" : ""}" aria-pressed="${s.bron === a.source}" data-actie="tv-bron" data-waarde="${esc(id)}" data-bron="${esc(s.bron)}" ${bezig}>${esc(s.naam)}</button>`).join("")}
+      ? `<div class="tv-bron" role="group" aria-label="Ingang ${esc(naam)}" style="grid-template-columns:repeat(${snelBronnen.length},1fr)">
+          ${snelBronnen.map((s) => `<button class="${s.bron === actieveBron ? "actief" : ""}" aria-pressed="${s.bron === actieveBron}" data-actie="tv-bron" data-waarde="${esc(id)}" data-bron="${esc(s.bron)}" ${bezig}>${esc(s.naam)}</button>`).join("")}
         </div>`
       : "";
     // LG Horizon geeft het plaatje elke paar seconden een nieuw adres
@@ -799,7 +833,9 @@ class MediaPanel extends HTMLElement {
     const geschiedenis = this._heeftGeschiedenis(id)
       ? `<button class="rond klein" data-actie="media-geschiedenis" data-waarde="${esc(id)}" aria-label="Geschiedenis ${esc(naam)}" title="Geschiedenis">${icoon("mdi:history")}</button>`
       : this._plekken?.geschiedenis ? plek : "";
-    const afstandKnop = afstand
+    // Elke bereikbare speler heeft deze knop, aan of uit. Zonder
+    // afstandsbediening klapt hij de afspeel- en volumeknoppen uit.
+    const afstandKnop = !weg
       ? `<button class="rond klein ${afstandOpen ? "actief" : ""}" data-actie="afstand-open" data-waarde="${esc(id)}" aria-label="Afstandsbediening ${esc(naam)}" aria-expanded="${afstandOpen}" title="Afstandsbediening">${icoon("mdi:remote")}</button>`
       : this._plekken?.afstand ? plek : "";
     return `<div class="speler ${aan || tvAan ? "aan" : ""} ${weg ? "weg" : ""}">
@@ -814,10 +850,10 @@ class MediaPanel extends HTMLElement {
         ${afstandKnop}
         ${aanUit}
       </div>
-      ${afstand && afstandOpen
-        // De afstandsbediening heeft eigen afspeel- en volumeknoppen.
-        ? `${snelKeuze}${bronKeuze}${this._afstandsbediening(afstand, naam)}`
-        : `${snelKeuze}${bediening.length ? `<div class="bediening">${bediening.join("")}</div>` : ""}${volumeRij}${bronKeuze}`}
+      ${snelKeuze}${bronKeuze}${!afstandOpen ? ""
+        // Een afstandsbediening heeft eigen afspeel- en volumeknoppen.
+        : afstand ? this._afstandsbediening(afstand, naam)
+        : `${bediening.length ? `<div class="bediening">${bediening.join("")}</div>` : ""}${volumeRij}`}
     </div>`;
   }
 
@@ -986,6 +1022,12 @@ class MediaPanel extends HTMLElement {
   _mediaActie(actie, id) {
     const st = this._st(id);
     if (!st) return;
+    // Knoppen staan er ook als de speler uit staat; dan alleen een melding.
+    if (actie !== "media-aanuit" && !MEDIA_AAN.has(st.state)) {
+      const naam = st.attributes.friendly_name || id;
+      this._melding(VOLGT_TV[id] ? `${naam} is pas te bedienen als er iets via Cast speelt` : `${naam} staat uit`);
+      return;
+    }
     const d = { entity_id: id };
     // Kent de speler geen eigen volumestappen (de soundbar via Cast), dan
     // zelf de stand zetten: Home Assistant zou stappen van 10% nemen.
@@ -1286,7 +1328,15 @@ const CSS = `
   .segment button { min-height: 38px; border: none; background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
   .segment button.actief { background: var(--me-groen); color: #fff; }
   .segment button:disabled { opacity: .5; cursor: default; }
-  .tv-bron { margin-top: 10px; }
+  /* Ingangen als losse brede knoppen; de actieve is groen. */
+  .tv-bron { display: grid; gap: 8px; margin-top: 10px; }
+  .tv-bron button {
+    min-height: 44px; padding: 0 8px; border-radius: 22px; border: 1px solid var(--me-rand);
+    background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tv-bron button.actief { background: var(--me-groen); border-color: var(--me-groen); color: #fff; font-weight: 500; }
+  .tv-bron button:disabled { opacity: .5; cursor: default; }
 
   .lamp-kop { display: flex; align-items: center; gap: 8px; }
   /* Kolom expliciet begrensd: anders rekent Safari de kolom uit op de
