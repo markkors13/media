@@ -24,6 +24,8 @@ const MDI = {
   "arrow-down": "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z",
   "arrow-left": "M20 11V13H8L13.5 18.5L12.08 19.92L4.16 12L12.08 4.08L13.5 5.5L8 11H20Z",
   "remote": "M9 2H15A2 2 0 0 1 17 4V20A2 2 0 0 1 15 22H9A2 2 0 0 1 7 20V4A2 2 0 0 1 9 2M12 5A2 2 0 0 0 10 7A2 2 0 0 0 12 9A2 2 0 0 0 14 7A2 2 0 0 0 12 5M10 12V14H11V12M13 12V14H14V12M10 16V18H11V16M13 16V18H14V16Z",
+  "lightbulb-outline": "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z",
+  "lightbulb": "M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z",
   "bed-outline": "M7 14C8.66 14 10 12.66 10 11C10 9.34 8.66 8 7 8C5.34 8 4 9.34 4 11C4 12.66 5.34 14 7 14M7 10C7.55 10 8 10.45 8 11C8 11.55 7.55 12 7 12C6.45 12 6 11.550 6 11C6 10.45 6.45 10 7 10M19 7H11V15H3V5H1V20H3V17H21V20H23V11C23 8.79 21.21 7 19 7M21 15H13V9H19C20.1 9 21 9.9 21 11Z",
   "countertop-outline": "M22 10H18V7C18 5.34 16.66 4 15 4S12 5.34 12 7H14C14 6.45 14.45 6 15 6S16 6.45 16 7V10H8C9.1 10 10 9.1 10 8V4H4V8C4 9.1 4.9 10 6 10H2V12H4V20H20V12H22V10M6 6H8V8H6V6M6 18V12H11V18H6M18 18H13V12H18V18Z",
   "home-outline": "M12 5.69L17 10.19V18H15V12H9V18H7V10.19L12 5.69M12 3L2 12H5V20H11V14H13V20H19V12H22",
@@ -434,7 +436,7 @@ class MediaPanel extends HTMLElement {
   _stateSleutel() {
     const states = this._hass?.states || {};
     if (!this._ids || this._idsVoor !== this._data) {
-      this._ids = [...Object.values(this._data?.kamers || {}).flat(), ...(this._data?.cast || []), ...Object.values(VOLGT_TV)];
+      this._ids = [...Object.values(this._data?.kamers || {}).flat(), ...(this._data?.cast || []), ...Object.values(VOLGT_TV), ...(this._data?.bedden || []).map((bed) => bed.licht).filter(Boolean)];
       this._idsVoor = this._data;
     }
     return this._ids.map((id) => states[id]?.last_updated || "").join("|");
@@ -504,6 +506,9 @@ class MediaPanel extends HTMLElement {
         break;
       case "media-geschiedenis":
         this._openGeschiedenis(waarde);
+        break;
+      case "bed-licht":
+        this._diensten([["light", "toggle", { entity_id: waarde }]], waarde);
         break;
       case "bed-open":
         this._losBed();
@@ -871,20 +876,28 @@ class MediaPanel extends HTMLElement {
     const open = this._uitgeklapt.has(bed.id);
     const beweegt = this._bedDruk?.bed === bed.id ? this._bedDruk.beweging : "";
     const weg = !bed.gekoppeld || !bed.beschikbaar;
-    const status = !bed.gekoppeld ? "nog niet gekoppeld" : !bed.beschikbaar ? "niet beschikbaar" : beweegt ? `${BED_TEKST[beweegt]}…` : "gereed";
+    const licht = bed.gekoppeld && bed.beschikbaar && bed.licht ? this._st(bed.licht) : undefined;
+    const lichtAan = licht?.state === "on";
+    const status = !bed.gekoppeld ? "nog niet gekoppeld" : !bed.beschikbaar ? "niet beschikbaar" : beweegt ? `${BED_TEKST[beweegt]}…` : lichtAan ? "gereed · licht aan" : "gereed";
+    // Licht in de motor: aan of uit, zonder uit te klappen.
+    const lichtKnop = !licht ? "" :
+      `<button class="rond bed-licht ${lichtAan ? "aan" : ""}" data-actie="bed-licht" data-waarde="${esc(bed.licht)}" aria-pressed="${lichtAan}" aria-label="${esc(bed.naam)}: licht ${lichtAan ? "uit" : "aan"}" ${this._bezig.has(bed.licht) || licht.state === "unavailable" ? "disabled" : ""}>${icoon(lichtAan ? "mdi:lightbulb" : "mdi:lightbulb-outline")}</button>`;
     const inhoud = !open ? ""
       : !bed.gekoppeld ? `<div class="bed-uitleg"><p class="sub">Voeg het bed toe in Adjustable Bed en kies het daarna in de opties van Media.</p>${this._optiesKnop()}</div>`
       : !bed.beschikbaar ? '<div class="bed-uitleg"><p class="sub">Adjustable Bed is niet geladen voor dit bed.</p></div>'
       : this._bedBediening(bed, beweegt);
     return `<div class="speler ${weg && !open ? "weg" : ""}">
-      <button class="lamp-kop bed-kop" data-actie="bed-open" data-waarde="${esc(bed.id)}" aria-expanded="${open}">
-        <span class="media-icoon ${beweegt ? "aan" : ""}">${icoon("mdi:bed-outline")}</span>
-        <span class="lamp-tekst">
-          <span class="lamp-naam">${esc(bed.naam)}</span>
-          <span class="sub">${status}</span>
-        </span>
-        ${icoon(open ? "mdi:chevron-up" : "mdi:chevron-down", "bed-pijltje")}
-      </button>
+      <div class="lamp-kop">
+        <button class="lamp-kop bed-kop" data-actie="bed-open" data-waarde="${esc(bed.id)}" aria-expanded="${open}">
+          <span class="media-icoon ${beweegt ? "aan" : ""}">${icoon("mdi:bed-outline")}</span>
+          <span class="lamp-tekst">
+            <span class="lamp-naam">${esc(bed.naam)}</span>
+            <span class="sub">${status}</span>
+          </span>
+          ${icoon(open ? "mdi:chevron-up" : "mdi:chevron-down", "bed-pijltje")}
+        </button>
+        ${lichtKnop}
+      </div>
       ${inhoud}
     </div>`;
   }
@@ -1409,8 +1422,10 @@ const CSS = `
     background: var(--me-kaart) !important; border: 1px solid var(--me-rand) !important;
   }
 
-  .bed-kop { width: 100%; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bed-kop { flex: 1; min-width: 0; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .bed-pijltje { flex: none; color: var(--secondary-text-color); }
+  .bed-licht { flex: none; }
+  .bed-licht.aan { background: color-mix(in srgb, var(--me-warm) 22%, var(--me-kaart)); border-color: var(--me-warm); color: var(--me-warm); }
   .bed-uitleg { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--me-rand); }
   .bed { position: relative; width: 280px; max-width: 100%; height: 252px; margin: 12px auto 4px; }
   .bed > svg { position: absolute; top: 0; left: 50%; width: 280px; height: 252px; margin-left: -140px; pointer-events: none; }

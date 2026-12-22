@@ -45,7 +45,8 @@ plaats van de 10% van Home Assistant.
   dan stopt Home Assistant het bed binnen ongeveer een seconde. Nodig:
   [Adjustable Bed](https://github.com/kristofferR/ha-adjustable-bed) met het
   bedtype FurniMove; geef daarna in de opties van Media elk bed een naam en
-  kies het apparaat. Een bed zonder naam en apparaat krijgt geen kaart.
+  kies het apparaat. Een bed zonder naam en apparaat krijgt geen kaart. Heeft
+  het bed licht in de motor, dan staat in de kop van de kaart een lampknop.
 
 ## Standaardindeling
 

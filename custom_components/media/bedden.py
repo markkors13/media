@@ -21,7 +21,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util.hass_dict import HassKey
 
 from .const import BED_DOMEIN, BEDDEN, DOMAIN
@@ -221,10 +221,25 @@ def overzicht(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
             "naam": entry.data.get(naamveld) or _apparaatnaam(hass, entry.data[bed]) or "Bed",
             "gekoppeld": bool(entry.data.get(bed)),
             "beschikbaar": _beschikbaar(hass, entry.data.get(bed)),
+            "licht": _licht(hass, entry.data.get(bed)),
         }
         for bed, naamveld in BEDDEN.items()
         if entry.data.get(bed) or entry.data.get(naamveld)
     ]
+
+
+def _licht(hass: HomeAssistant, apparaat_id: str | None) -> str | None:
+    """Het licht in de motor: de lichtentiteit van het bed, als die er is."""
+    if not apparaat_id:
+        return None
+    return next(
+        (
+            entiteit.entity_id
+            for entiteit in er.async_entries_for_device(er.async_get(hass), apparaat_id)
+            if entiteit.domain == "light"
+        ),
+        None,
+    )
 
 
 def _apparaatnaam(hass: HomeAssistant, apparaat_id: str) -> str | None:
