@@ -7,6 +7,9 @@
  * geschiedenisvenster uit de recorder.
  */
 
+// Zelfde ?v= als dit bestand, zodat een update ook de achtergrond ververst.
+const ACHTERGROND = import(`./achtergrond.js${new URL(import.meta.url).search}`);
+
 const KAMERS = [
   ["woonkamer", "Woonkamer", "mdi:sofa-outline"],
   ["keuken", "Keuken", "mdi:countertop-outline"],
@@ -282,6 +285,7 @@ class MediaPanel extends HTMLElement {
   set hass(hass) {
     const eerste = !this._hass;
     this._hass = hass;
+    this._achtergrond?.zetDonker(Boolean(hass.themes?.darkMode));
     if (this._menu) this._menu.hass = hass;
     if (eerste) {
       this._bouw();
@@ -356,6 +360,10 @@ class MediaPanel extends HTMLElement {
     this._main = root.querySelector("main");
     this._scroll = root.querySelector(".scroll");
     this._tabs = root.querySelector(".tabs");
+    ACHTERGROND.then(({ Achtergrond }) => {
+      this._achtergrond = new Achtergrond(this);
+      this._achtergrond.zetDonker(Boolean(this._hass.themes?.darkMode));
+    }).catch((fout) => console.warn("Achtergrond niet geladen", fout));
     this._dialoog = root.querySelector(".dialoog-laag");
     // Klik naast het venster sluit het; Escape ook.
     this._dialoog.addEventListener("click", (ev) => {
