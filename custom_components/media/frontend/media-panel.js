@@ -7,9 +7,6 @@
  * geschiedenisvenster uit de recorder.
  */
 
-// Zelfde ?v= als dit bestand, zodat een update ook de achtergrond ververst.
-const ACHTERGROND = import(`./achtergrond.js${new URL(import.meta.url).search}`);
-
 const KAMERS = [
   ["woonkamer", "Woonkamer", "mdi:sofa-outline"],
   ["keuken", "Keuken", "mdi:countertop-outline"],
@@ -99,7 +96,9 @@ const getal = (waarde) => {
 const fmt = (waarde, decimalen = 0) => {
   const n = getal(waarde);
   if (n === null) return "–";
-  return n.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  const tekst = n.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  // Afgerond op nul: geen minteken ("-0,0").
+  return /^-[0,]+$/.test(tekst) ? tekst.slice(1) : tekst;
 };
 const som = (lijst) => lijst.reduce((a, b) => a + (b || 0), 0);
 const uren = (msDuur) => (msDuur < UUR ? `${Math.round(msDuur / 60_000)} min` : `${fmt(msDuur / UUR, msDuur < 10 * UUR ? 1 : 0)} u`);
@@ -285,7 +284,6 @@ class MediaPanel extends HTMLElement {
   set hass(hass) {
     const eerste = !this._hass;
     this._hass = hass;
-    this._achtergrond?.zetDonker(Boolean(hass.themes?.darkMode));
     if (this._menu) this._menu.hass = hass;
     if (eerste) {
       this._bouw();
@@ -360,10 +358,6 @@ class MediaPanel extends HTMLElement {
     this._main = root.querySelector("main");
     this._scroll = root.querySelector(".scroll");
     this._tabs = root.querySelector(".tabs");
-    ACHTERGROND.then(({ Achtergrond }) => {
-      this._achtergrond = new Achtergrond(this);
-      this._achtergrond.zetDonker(Boolean(this._hass.themes?.darkMode));
-    }).catch((fout) => console.warn("Achtergrond niet geladen", fout));
     this._dialoog = root.querySelector(".dialoog-laag");
     // Klik naast het venster sluit het; Escape ook.
     this._dialoog.addEventListener("click", (ev) => {
@@ -380,6 +374,8 @@ class MediaPanel extends HTMLElement {
       root.querySelector(".menu").appendChild(this._menu);
     }
     root.addEventListener("click", (ev) => this._klik(ev));
+    // Zonder luisteraar op touchstart toont Safari (iOS) geen :active.
+    root.addEventListener("touchstart", () => {}, { passive: true });
     root.addEventListener("pointermove", (ev) => this._tip(ev));
     root.addEventListener("pointerdown", (ev) => this._tip(ev));
     root.addEventListener("pointerout", (ev) => {
@@ -1168,11 +1164,12 @@ class MediaPanel extends HTMLElement {
     const volumes = reeks.filter((p) => getal(p.a?.volume_level) !== null && MEDIA_AAN.has(p.s));
     let volumeGrafiek = "";
     if (volumes.length) {
-      const VH = 90;
-      const vm = { l: 32, r: 4, t: 8, b: 22 };
+      const VH = 102;
+      const vm = { l: 32, r: 4, t: 20, b: 22 };
       const vx = (t) => vm.l + ((Math.max(van, Math.min(tot, t)) - van) / (tot - van)) * (W - vm.l - vm.r);
       const vy = (v) => vm.t + (1 - v) * (VH - vm.t - vm.b);
-      const delen = [0, 0.5, 1].map((v) => `<line x1="${vm.l}" x2="${W - vm.r}" y1="${vy(v)}" y2="${vy(v)}" class="raster-lijn"/><text x="${vm.l - 4}" y="${vy(v) + 4}" class="as as-l">${v * 100}%</text>`);
+      const delen = [0, 0.5, 1].map((v) => `<line x1="${vm.l}" x2="${W - vm.r}" y1="${vy(v)}" y2="${vy(v)}" class="raster-lijn"/><text x="${vm.l - 4}" y="${vy(v) + 4}" class="as as-l">${v * 100}</text>`);
+      delen.push(`<text x="${vm.l - 4}" y="${vm.t - 10}" class="as as-l">%</text>`);
       // Een lijn per sessie: als het apparaat uit is, is er geen volume.
       for (const s of sessies) {
         const punten = reeks.filter((p) => p.t >= s.van - 1 && p.t < s.tot && MEDIA_AAN.has(p.s) && getal(p.a?.volume_level) !== null);
@@ -1278,6 +1275,9 @@ const CSS = `
   :host {
     --me-warm: #ff9800;
     --me-groen: var(--success-color, #2fb46e);
+    /* Donkerder groen: witte tekst erop haalt een contrast van 4,5:1. */
+    --me-groen-vol: color-mix(in srgb, var(--me-groen) 78%, #000);
+    --me-link: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color));
     --me-rand: var(--divider-color, rgba(127,127,127,.25));
     --me-kaart: var(--card-background-color, var(--ha-card-background, #fff));
     display: flex;
@@ -1290,8 +1290,10 @@ const CSS = `
     color: var(--primary-text-color);
     font-family: var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif);
     -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
   }
   * { box-sizing: border-box; }
+  button:active:not(:disabled) { opacity: .6; }
   .kop {
     flex: none;
     display: flex; align-items: center; gap: 4px;
@@ -1317,7 +1319,7 @@ const CSS = `
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
   .tabs .mdi { width: 18px; height: 18px; flex: none; }
-  .tabs button.actief { background: var(--me-groen); border-color: var(--me-groen); color: #fff; font-weight: 500; }
+  .tabs button.actief { background: var(--me-groen-vol); border-color: var(--me-groen-vol); color: #fff; font-weight: 500; }
   main {
     max-width: 960px; margin: 0 auto;
     padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
@@ -1342,15 +1344,15 @@ const CSS = `
   .knop, .segment button, .link, .schakelaar { -webkit-tap-highlight-color: transparent; }
   .knop {
     min-height: 44px; padding: 0 18px; border-radius: 22px; border: none;
-    background: var(--me-groen); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+    background: var(--me-groen-vol); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
   }
   .knop:disabled { opacity: .5; cursor: default; }
   .knoppen { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .link { background: none; border: none; color: var(--primary-color); font: inherit; text-decoration: underline; cursor: pointer; }
+  .link { background: none; border: none; color: var(--me-link); font: inherit; text-decoration: underline; cursor: pointer; }
 
   .segment { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--me-rand); border-radius: 22px; overflow: hidden; }
   .segment button { min-height: 38px; border: none; background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
-  .segment button.actief { background: var(--me-groen); color: #fff; }
+  .segment button.actief { background: var(--me-groen-vol); color: #fff; }
   .segment button:disabled { opacity: .5; cursor: default; }
   /* Ingangen als losse brede knoppen; de actieve is groen. */
   .tv-bron { display: grid; gap: 8px; margin-top: 10px; }
@@ -1359,7 +1361,7 @@ const CSS = `
     background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .tv-bron button.actief { background: var(--me-groen); border-color: var(--me-groen); color: #fff; font-weight: 500; }
+  .tv-bron button.actief { background: var(--me-groen-vol); border-color: var(--me-groen-vol); color: #fff; font-weight: 500; }
   .tv-bron button:disabled { opacity: .5; cursor: default; }
 
   .lamp-kop { display: flex; align-items: center; gap: 8px; }
@@ -1480,6 +1482,7 @@ const CSS = `
   .grafiek svg { display: block; }
   .raster-lijn { stroke: var(--me-rand); stroke-width: 1; }
   .as { font-size: 11px; fill: var(--secondary-text-color); }
+  .as-l { text-anchor: end; }
   .as-m { text-anchor: middle; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12px; color: var(--secondary-text-color); }
   .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
