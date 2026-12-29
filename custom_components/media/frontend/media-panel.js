@@ -1276,7 +1276,8 @@ const CSS = `
     --me-warm: #ff9800;
     --me-groen: var(--success-color, #2fb46e);
     /* Donkerder groen: witte tekst erop haalt een contrast van 4,5:1. */
-    --me-groen-vol: color-mix(in srgb, var(--me-groen) 78%, #000);
+    --me-groen-vol: var(--paneel-knop-kleur, color-mix(in srgb, var(--me-groen) 78%, #000));
+    --me-op-groen: var(--paneel-knop-tekst, #fff);
     --me-link: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color));
     --me-rand: var(--divider-color, rgba(127,127,127,.25));
     --me-kaart: var(--card-background-color, var(--ha-card-background, #fff));
@@ -1319,7 +1320,7 @@ const CSS = `
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
   .tabs .mdi { width: 18px; height: 18px; flex: none; }
-  .tabs button.actief { background: var(--me-groen-vol); border-color: var(--me-groen-vol); color: #fff; font-weight: 500; }
+  .tabs button.actief { background: var(--me-groen-vol); border-color: var(--me-groen-vol); color: var(--me-op-groen); font-weight: 500; }
   main {
     max-width: 960px; margin: 0 auto;
     padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
@@ -1344,7 +1345,7 @@ const CSS = `
   .knop, .segment button, .link, .schakelaar { -webkit-tap-highlight-color: transparent; }
   .knop {
     min-height: 44px; padding: 0 18px; border-radius: 22px; border: none;
-    background: var(--me-groen-vol); color: #fff; font: inherit; font-weight: 500; cursor: pointer;
+    background: var(--me-groen-vol); color: var(--me-op-groen); font: inherit; font-weight: 500; cursor: pointer;
   }
   .knop:disabled { opacity: .5; cursor: default; }
   .knoppen { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
@@ -1352,7 +1353,7 @@ const CSS = `
 
   .segment { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--me-rand); border-radius: 22px; overflow: hidden; }
   .segment button { min-height: 38px; border: none; background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
-  .segment button.actief { background: var(--me-groen-vol); color: #fff; }
+  .segment button.actief { background: var(--me-groen-vol); color: var(--me-op-groen); }
   .segment button:disabled { opacity: .5; cursor: default; }
   /* Ingangen als losse brede knoppen; de actieve is groen. */
   .tv-bron { display: grid; gap: 8px; margin-top: 10px; }
@@ -1361,7 +1362,7 @@ const CSS = `
     background: transparent; color: var(--primary-text-color); font: inherit; font-size: 14px; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .tv-bron button.actief { background: var(--me-groen-vol); border-color: var(--me-groen-vol); color: #fff; font-weight: 500; }
+  .tv-bron button.actief { background: var(--me-groen-vol); border-color: var(--me-groen-vol); color: var(--me-op-groen); font-weight: 500; }
   .tv-bron button:disabled { opacity: .5; cursor: default; }
 
   .lamp-kop { display: flex; align-items: center; gap: 8px; }
